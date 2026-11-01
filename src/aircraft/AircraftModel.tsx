@@ -1,0 +1,123 @@
+// The aircraft for a type: a real GLB from public/models when one has been added, otherwise the
+// procedural model in the airline's colours. Either way it is normalised to SIZE units long, nose +x.
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import type { AircraftType } from '@shared/aircraft';
+import type { Livery } from '@shared/liveries';
+import { animateRig, buildAircraft } from './procedural';
+
+export const SIZE = 8;
+
+export interface Attitude {
+  pitchDeg: number;
+  bankDeg: number;
+}
+
+interface Props {
+  type: AircraftType;
+  livery: Livery;
+  airlineName?: string;
+  registration?: string;
+  gearDown?: boolean;
+  attitude?: Attitude;
+  animate?: boolean;
+}
+
+const glbChecks = new Map<string, Promise<boolean>>();
+
+/** Whether public/models/<file> exists. Vite answers unknown paths with index.html, so check the type. */
+function glbExists(file: string): Promise<boolean> {
+  if (!glbChecks.has(file)) {
+    glbChecks.set(
+      file,
+      fetch(`/models/${file}`, { method: 'HEAD' })
+        .then((r) => r.ok && !(r.headers.get('content-type') ?? '').includes('text/html'))
+        .catch(() => false),
+    );
+  }
+  return glbChecks.get(file)!;
+}
+
+export function useHasGlb(type: AircraftType): boolean {
+  const [has, setHas] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setHas(false);
+    if (type.glb) glbExists(type.glb.file).then((ok) => live && setHas(ok));
+    return () => {
+      live = false;
+    };
+  }, [type.glb]);
+  return has;
+}
+
+function Procedural({ type, livery, airlineName, registration, gearDown, animate = true }: Props) {
+  const rig = useMemo(
+    () => buildAircraft(type, { livery, airlineName, registration, gearDown }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [type.code, livery, airlineName, registration],
+  );
+  useEffect(() => () => rig.dispose(), [rig]);
+  useEffect(() => {
+    rig.gear.visible = !!gearDown;
+  }, [rig, gearDown]);
+  useFrame((state, dt) => animate && animateRig(rig, state.clock.elapsedTime, Math.min(dt, 0.05)));
+  return <primitive object={rig.group} scale={SIZE / rig.lengthM} />;
+}
+
+function Glb({ type }: { type: AircraftType }) {
+  const { scene } = useGLTF(`/models/${type.glb!.file}`);
+  const object = useMemo(() => {
+    const root = scene.clone(true);
+    root.rotation.y = type.glb!.rotationY ?? 0;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = (type.glb!.scale ?? 1) * (SIZE / Math.max(size.x, size.z));
+    const centre = box.getCenter(new THREE.Vector3());
+    const wrap = new THREE.Group();
+    root.position.sub(centre);
+    wrap.add(root);
+    wrap.scale.setScalar(scale);
+    wrap.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+    return wrap;
+  }, [scene, type.glb]);
+  return <primitive object={object} />;
+}
+
+export function AircraftModel(props: Props) {
+  const hasGlb = useHasGlb(props.type);
+  const ref = useRef<THREE.Group>(null);
+  const att = useRef({ pitch: 0, bank: 0 });
+
+  useFrame((_, dt) => {
+    const g = ref.current;
+    if (!g) return;
+    const k = 1 - Math.exp(-dt * 2.5);
+    att.current.pitch += ((props.attitude?.pitchDeg ?? 0) - att.current.pitch) * k;
+    att.current.bank += ((props.attitude?.bankDeg ?? 0) - att.current.bank) * k;
+    g.rotation.order = 'YZX';
+    g.rotation.z = THREE.MathUtils.degToRad(att.current.pitch);
+    g.rotation.x = THREE.MathUtils.degToRad(att.current.bank);
+  });
+
+  return (
+    <group ref={ref}>
+      {hasGlb ? (
+        <Suspense fallback={<Procedural {...props} />}>
+          <Glb type={props.type} />
+        </Suspense>
+      ) : (
+        <Procedural {...props} />
+      )}
+    </group>
+  );
+}

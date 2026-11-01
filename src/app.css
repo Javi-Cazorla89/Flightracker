@@ -1,0 +1,179 @@
+/* Flightracker layout and app-specific pieces. Colours, type, radii and glass all come from Lucent
+   tokens; nothing here introduces a new colour. */
+
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: var(--bg-base); }
+* { box-sizing: border-box; }
+code { font: 500 0.92em/1 var(--font-mono); }
+
+/* ── Search ─────────────────────────────────────────────────────────────────────── */
+.ft-search-screen { position: relative; min-height: 100vh; overflow: hidden; background: #03050a; display: grid; place-items: center; padding: 24px 16px; }
+.ft-search-screen .ft-globe { position: absolute; inset: 0; }
+.ft-globe .maplibregl-ctrl-attrib { background: rgba(0, 0, 0, .4); }
+.ft-globe .maplibregl-ctrl-attrib a { color: #c7c7cc; }
+.ft-search-panel {
+  position: relative; z-index: 2; width: min(580px, 100%);
+  padding: var(--space-8) var(--space-8) var(--space-6); border-radius: var(--radius-xl);
+  display: flex; flex-direction: column; gap: var(--space-3);
+}
+.ft-brand { display: flex; align-items: center; gap: var(--space-2); font: 600 15px/20px var(--font-display); letter-spacing: -0.23px; color: var(--label); }
+.ft-brand__mark { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); }
+.ft-brand__mark svg { width: 17px; height: 17px; fill: currentColor; }
+.ft-search-panel__title { margin: var(--space-3) 0 0; color: var(--label); font-size: 34px; line-height: 40px; }
+.ft-search-panel__lead { margin: 0 0 var(--space-2); font: 400 15px/20px var(--font-sans); color: var(--label-glass-2); }
+.ft-search-form { display: flex; gap: var(--space-3); }
+.ft-search { flex: 1; height: var(--control-xl); padding: 0 18px; gap: 10px; }
+.ft-search svg { width: 20px; height: 20px; }
+.ft-search input { font: 500 17px/22px var(--font-sans); letter-spacing: -0.43px; text-transform: uppercase; }
+.ft-search input::placeholder { text-transform: none; font-weight: 400; }
+.ft-search-form .lc-btn { height: var(--control-xl); padding: 0 26px; }
+.ft-search-error { margin: 0; font: 500 13px/18px var(--font-sans); color: var(--label); }
+.ft-search-error::before { content: "⚠ "; }
+.ft-search-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ft-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.ft-chips__label { font: 400 13px/16px var(--font-sans); color: var(--label-glass-2); margin-right: var(--space-1); }
+.ft-search-panel__note { margin: var(--space-2) 0 0; font: 400 12px/16px var(--font-sans); color: var(--label-glass-2); }
+
+/* ── Flight: hero ───────────────────────────────────────────────────────────────── */
+.ft-flight { min-height: 100vh; background: var(--bg-base); }
+.ft-hero { position: relative; height: clamp(440px, 60vh, 760px); overflow: hidden; background: var(--bg-base); }
+.ft-hero .ft-map { position: absolute; inset: 0; }
+.ft-hero .lc-scroll-edge { position: absolute; inset: 0 0 auto 0; margin: 0; z-index: 2; }
+.ft-hero__toolbar { position: absolute; inset: 0 0 auto 0; z-index: 3; padding: var(--space-3) var(--space-4); }
+.ft-title { display: flex; flex-direction: column; min-width: 0; color: var(--label); text-shadow: 0 1px 8px color-mix(in srgb, var(--bg-base) 80%, transparent); }
+.ft-title .lc-toolbar__title { margin: 0 var(--space-2); font-size: 22px; line-height: 26px; }
+.ft-title__route { margin: 0 var(--space-2); font: 500 13px/16px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-pill { display: inline-flex; align-items: center; height: var(--control-sm); padding: 0 12px; border-radius: var(--radius-capsule); background: var(--bg-overlay); color: var(--label); font: 500 12px/16px var(--font-sans); box-shadow: var(--card); }
+.ft-menu-anchor { position: relative; }
+.ft-menu { position: absolute; right: -4px; top: calc(100% + 10px); z-index: 30; }
+.ft-hero .maplibregl-ctrl-bottom-right { bottom: 64px; }
+.ft-hero .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--bg-base) 55%, transparent); color: var(--label-secondary); }
+.ft-hero .maplibregl-ctrl-attrib a { color: var(--label-secondary); }
+
+/* ── Flight: content layer ──────────────────────────────────────────────────────── */
+.ft-main { position: relative; z-index: 4; margin-top: -64px; padding: 0 var(--space-6) var(--space-12); container: ft-main / inline-size; }
+.ft-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(12, minmax(0, 1fr)); max-width: 1480px; margin: 0 auto; }
+.ft-grid > div > .lc-card, .ft-grid > div > section { height: 100%; }
+.ft-area-progress { grid-column: 1 / 9; grid-row: 1; }
+.ft-area-aircraft { grid-column: 9 / 13; grid-row: 1 / 3; }
+.ft-area-live { grid-column: 1 / 9; grid-row: 2; }
+.ft-area-turb { grid-column: 1 / 13; grid-row: 3; }
+.ft-area-details { grid-column: 1 / 7; grid-row: 4; }
+.ft-area-weather { grid-column: 7 / 13; grid-row: 4; }
+@container ft-main (max-width: 1100px) {
+  .ft-area-progress { grid-column: 1 / 13; grid-row: auto; }
+  .ft-area-aircraft { grid-column: 1 / 13; grid-row: auto; }
+  .ft-area-live { grid-column: 1 / 13; grid-row: auto; }
+  .ft-area-turb { grid-column: 1 / 13; grid-row: auto; }
+}
+@container ft-main (max-width: 720px) {
+  .ft-area-details, .ft-area-weather { grid-column: 1 / 13; grid-row: auto; }
+}
+@container ft-main (max-width: 480px) {
+  .ft-progress .lc-stat__value--hero { font-size: 44px; line-height: 50px; white-space: nowrap; }
+  .ft-end__code { font-size: 28px; line-height: 34px; }
+}
+@media (max-width: 720px) {
+  .ft-main { padding: 0 var(--space-4) var(--space-10); }
+  .ft-title__route { display: none; }
+}
+
+/* Live tiles */
+.ft-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); height: 100%; }
+@container ft-main (max-width: 720px) { .ft-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ft-stat { display: flex; flex-direction: column; min-height: 128px; }
+.ft-stat .lc-stat__value { font-size: 28px; line-height: 34px; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-stat .lc-spark { margin-top: auto; padding-top: var(--space-2); }
+.ft-spark-empty { margin-top: auto; height: 36px; }
+
+/* Progress */
+.ft-progress { display: flex; flex-direction: column; gap: var(--space-4); }
+.ft-progress__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.ft-status { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; height: 26px; padding: 0 12px; border-radius: var(--radius-capsule); font: 600 12px/16px var(--font-sans); color: var(--label); background: color-mix(in srgb, var(--accent) 16%, var(--bg-elevated)); }
+.ft-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.ft-status--delayed, .ft-status--diverted { background: color-mix(in srgb, var(--orange) 18%, var(--bg-elevated)); }
+.ft-status--delayed::before, .ft-status--diverted::before { background: var(--orange); }
+.ft-status--canceled { background: color-mix(in srgb, var(--red) 16%, var(--bg-elevated)); }
+.ft-status--canceled::before { background: var(--red); }
+.ft-status--arrived { background: color-mix(in srgb, var(--green) 16%, var(--bg-elevated)); }
+.ft-status--arrived::before { background: var(--green); }
+.ft-status--en-route::before, .ft-status--approaching::before { animation: ft-pulse 1.6s ease-in-out infinite; }
+@keyframes ft-pulse { 50% { opacity: .35; } }
+.ft-track { position: relative; height: 6px; margin: var(--space-3) 14px 0; border-radius: var(--radius-capsule); background: var(--fill-3); }
+.ft-track__fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); transition: width var(--lc-dur-morph) var(--lc-ease); }
+.ft-track__plane { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-elevated); box-shadow: 0 1px 6px rgba(0, 0, 0, .18), 0 0 0 1px var(--separator); color: var(--accent); transition: left var(--lc-dur-morph) var(--lc-ease); }
+.ft-track__plane svg { width: 17px; height: 17px; fill: currentColor; transform: rotate(90deg); }
+.ft-track__legend { display: flex; justify-content: space-between; font: 400 12px/16px var(--font-sans); }
+.ft-ends { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--separator); }
+.ft-end--arr { text-align: right; }
+.ft-end__code { font: 600 34px/40px var(--font-display); letter-spacing: -0.4px; }
+.ft-end__name { font: 600 15px/20px var(--font-sans); letter-spacing: -0.23px; }
+.ft-end__times { display: inline-grid; grid-template-columns: auto auto; gap: 2px 10px; margin-top: var(--space-2); font: 400 13px/18px var(--font-sans); text-align: left; }
+.ft-end__meta { margin-top: var(--space-1); font: 400 12px/16px var(--font-sans); }
+
+/* Aircraft */
+.ft-aircraft { display: flex; flex-direction: column; gap: var(--space-3); }
+.ft-aircraft__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.ft-aircraft__name { margin: 2px 0 0; font: 700 22px/26px var(--font-display); letter-spacing: -0.26px; }
+.ft-reg { font: 600 13px/16px var(--font-mono); padding: 5px 10px; border-radius: var(--radius-xs); background: var(--bg-elevated-2); box-shadow: inset 0 0 0 1px var(--separator); }
+.ft-viewer {
+  position: relative; flex: 1; min-height: 320px; margin: 0 calc(-1 * var(--space-2));
+  border-radius: calc(var(--radius-lg) - var(--space-4));
+  background: radial-gradient(80% 70% at 50% 40%, var(--bg-elevated) 0, var(--bg-elevated-2) 100%);
+  overflow: hidden; cursor: grab;
+}
+.ft-viewer:active { cursor: grabbing; }
+.ft-viewer canvas { display: block; }
+.ft-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.ft-facts dt { font: 400 12px/16px var(--font-sans); color: var(--label-secondary); }
+.ft-facts dd { margin: 2px 0 0; font: 600 13px/16px var(--font-sans); }
+.ft-facts--rows { grid-template-columns: 1fr; gap: 0; margin-top: var(--space-2); }
+.ft-facts--rows > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: 9px 0; border-top: 1px solid var(--separator); }
+.ft-facts--rows dd { margin: 0; text-align: right; font-weight: 500; }
+.ft-footnote { margin: auto 0 0; padding-top: var(--space-3); font: 400 11px/14px var(--font-sans); color: var(--label-secondary); }
+
+/* Turbulence */
+.ft-turb { display: flex; flex-direction: column; }
+.ft-turb .lc-card__summary { max-width: 72ch; }
+.ft-turb__body { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: var(--space-6); align-items: start; }
+@container ft-main (max-width: 900px) { .ft-turb__body { grid-template-columns: 1fr; } }
+.ft-turb__strength { font: 400 13px/18px var(--font-sans); color: var(--label-secondary); margin-bottom: var(--space-3); }
+.ft-odds { margin: 0; display: grid; gap: var(--space-2); }
+.ft-odds__row { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--space-3); align-items: center; }
+.ft-odds__row dt { font: 400 13px/16px var(--font-sans); }
+.ft-odds__row dd { margin: 0; font: 600 13px/16px var(--font-sans); }
+.ft-odds__bar { grid-column: 1 / -1; height: 6px; border-radius: var(--radius-capsule); background: var(--fill-3); overflow: hidden; }
+.ft-odds__bar i { display: block; height: 100%; border-radius: inherit; }
+.ft-sev-fill--light { background: var(--yellow); }
+.ft-sev-fill--moderate { background: var(--orange); }
+.ft-sev-fill--severe { background: var(--red); }
+.ft-sev { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: var(--radius-capsule); font: 600 12px/16px var(--font-sans); color: var(--label); white-space: nowrap; }
+.ft-sev::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.ft-sev--none { background: color-mix(in srgb, var(--teal) 16%, var(--bg-elevated)); } .ft-sev--none::before { background: var(--teal); }
+.ft-sev--light { background: color-mix(in srgb, var(--yellow) 22%, var(--bg-elevated)); } .ft-sev--light::before { background: var(--yellow); }
+.ft-sev--moderate { background: color-mix(in srgb, var(--orange) 20%, var(--bg-elevated)); } .ft-sev--moderate::before { background: var(--orange); }
+.ft-sev--severe { background: color-mix(in srgb, var(--red) 18%, var(--bg-elevated)); } .ft-sev--severe::before { background: var(--red); }
+.ft-turb-chart { touch-action: none; }
+.ft-band { opacity: .14; }
+.ft-band--light { fill: var(--yellow); } .ft-band--moderate { fill: var(--orange); } .ft-band--severe { fill: var(--red); }
+.ft-stretches { list-style: none; margin: var(--space-4) 0 0; padding: 0; }
+.ft-stretches li { display: grid; grid-template-columns: 96px minmax(180px, auto) 1fr auto; align-items: center; gap: var(--space-3); padding: 10px 0; border-top: 1px solid var(--separator); font: 400 13px/18px var(--font-sans); }
+.ft-stretches__why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-stretches__p { font-weight: 600; text-align: right; }
+@container ft-main (max-width: 720px) {
+  .ft-stretches li { grid-template-columns: auto 1fr auto; }
+  .ft-stretches__why { grid-column: 1 / -1; white-space: normal; }
+}
+
+/* Weather */
+.ft-weather { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); font: 400 13px/18px var(--font-sans); }
+
+/* Loading and errors */
+.ft-state { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg-base); }
+.ft-state__card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); min-width: min(360px, 100%); font: 400 15px/20px var(--font-sans); }
+.ft-state__card .lc-spinner, .lc-card__summary .lc-spinner { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: lc-spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-status::before { animation: none; }
+  .ft-track__fill, .ft-track__plane { transition: none; }
+}
