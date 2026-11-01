@@ -92,3 +92,4 @@ That script fails if the stylesheet uses a variable no token defines.
 | `npm run dev` | API (tsx watch) and Vite together |
 | `npm test` | Turbulence maths, provider normalizers, mock track |
 | `npm run build` then `npm start` | Production: the API also serves `dist/` |
+| `npm run serve` | Both of the above in one go |

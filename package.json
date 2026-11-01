@@ -9,6 +9,7 @@
     "dev:server": "tsx watch --env-file-if-exists=.env server/index.ts",
     "build": "npm run lucent:tokens && tsc --noEmit && vite build",
     "start": "tsx --env-file-if-exists=.env server/index.ts",
+    "serve": "npm run build && npm start",
     "lucent:tokens": "node scripts/lucent-tokens.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
