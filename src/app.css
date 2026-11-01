@@ -25,6 +25,8 @@ code { font: 500 0.92em/1 var(--font-mono); }
 .ft-search { flex: 1; height: var(--control-xl); padding: 0 18px; gap: 10px; }
 .ft-search svg { width: 20px; height: 20px; }
 .ft-search input { font: 500 17px/22px var(--font-sans); letter-spacing: -0.43px; text-transform: uppercase; }
+/* The pill's focus-within ring already shows focus; drop the input's own outline inside it. */
+.ft-search input:focus-visible { outline: none; }
 .ft-search input::placeholder { text-transform: none; font-weight: 400; }
 .ft-search-form .lc-btn { height: var(--control-xl); padding: 0 26px; }
 .ft-search-error { margin: 0; font: 500 13px/18px var(--font-sans); color: var(--label); }

@@ -2,7 +2,7 @@
 import { distanceKm, progressAlong } from '@shared/geo';
 import type { FlightEndpoint, FlightSummary, LivePosition } from '@shared/types';
 import { useUnits } from '../hooks/ui';
-import { bestTime, delayMinutes, fmtClock, fmtDay, fmtDistance, fmtDuration } from '../lib/format';
+import { bestTime, departedAt, departureDelay, fmtClock, fmtDay, fmtDistance, fmtDuration } from '../lib/format';
 import { Delta, Icon } from '../ui';
 
 const STATUS_LABEL: Record<FlightSummary['status'], string> = {
@@ -66,7 +66,9 @@ export function ProgressCard({ flight, position, now }: { flight: FlightSummary;
     value = depMs > now ? fmtDuration(depMs - now) : 'Taxiing';
   }
 
-  const delay = delayMinutes(arr) ?? delayMinutes(dep);
+  const delay = departureDelay(dep);
+  const left = departedAt(dep);
+  const depCtx = `${left ? 'departed' : 'departing'} ${fmtClock(left ?? dep.times.revised, dep.airport.timeZone)} local`;
   return (
     <section className="lc-card ft-progress" aria-label="Flight progress">
       <div className="ft-progress__top">
@@ -76,9 +78,9 @@ export function ProgressCard({ flight, position, now }: { flight: FlightSummary;
           {delay == null || Math.abs(delay) < 5 ? (
             <Delta dir="flat">On time</Delta>
           ) : delay > 0 ? (
-            <Delta dir="down" ctx={`arriving ${fmtClock(bestTime(arr), arr.airport.timeZone)} local`}>{fmtDuration(delay * 60_000)} late</Delta>
+            <Delta dir="down" ctx={depCtx}>{fmtDuration(delay * 60_000)} late</Delta>
           ) : (
-            <Delta dir="up" ctx="ahead of schedule">{fmtDuration(-delay * 60_000)} early</Delta>
+            <Delta dir="up" ctx={depCtx}>{fmtDuration(-delay * 60_000)} early</Delta>
           )}
         </div>
         <span className={`ft-status ft-status--${flight.status}`}>{STATUS_LABEL[flight.status]}</span>

@@ -53,10 +53,16 @@ export function fmtDay(iso: string | undefined, timeZone?: string): string {
 /** Best known gate time: actual, then revised, then scheduled. */
 export const bestTime = (e: FlightEndpoint) => e.times.actual ?? e.times.revised ?? e.times.scheduled;
 
-/** Minutes late (positive) or early (negative), from scheduled vs best-known time. */
-export function delayMinutes(e: FlightEndpoint): number | null {
-  const s = Date.parse(e.times.scheduled ?? '');
-  const b = Date.parse(bestTime(e) ?? '');
+/** When the flight left (gate, else wheels-off), or undefined if it hasn't. */
+export const departedAt = (dep: FlightEndpoint) => dep.times.actual ?? dep.times.runway;
+
+/**
+ * Departure delay in minutes, late positive: the actual departure once it has left, the
+ * revised/predicted departure until then, against the schedule.
+ */
+export function departureDelay(dep: FlightEndpoint): number | null {
+  const s = Date.parse(dep.times.scheduled ?? '');
+  const b = Date.parse(departedAt(dep) ?? dep.times.revised ?? '');
   return Number.isFinite(s) && Number.isFinite(b) ? Math.round((b - s) / 60_000) : null;
 }
 

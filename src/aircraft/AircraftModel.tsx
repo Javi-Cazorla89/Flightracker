@@ -80,7 +80,8 @@ function Glb({ glb }: { glb: GlbModel }) {
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3());
-    const scale = (glb.scale ?? 1) * (SIZE / Math.max(size.x, size.z));
+    // Nose is +x after the turn, so x is the length (as for the procedural model).
+    const scale = (glb.scale ?? 1) * (SIZE / size.x);
     const centre = box.getCenter(new THREE.Vector3());
     const wrap = new THREE.Group();
     root.position.sub(centre);
