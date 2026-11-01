@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_SEEDS, mockRawFlight, mockTimes } from '../fixtures/flights.ts';
 import { mockLive } from '../mock.ts';
-import { normalizeAc } from './adsbx.ts';
+import { fetchLive, normalizeAc } from './adsb.ts';
 import { adbTime, normalizeAircraft, normalizeFlight, pickRelevant } from './aerodatabox.ts';
 
 describe('AeroDataBox normalizer', () => {
@@ -33,7 +33,9 @@ describe('AeroDataBox normalizer', () => {
   });
 });
 
-describe('ADS-B Exchange normalizer', () => {
+describe('ADS-B feeds', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('handles airborne and on-ground reports', () => {
     const now = Date.parse('2026-11-01T12:00:00Z');
     const air = normalizeAc({ hex: '3466C5', flight: 'IBE3170 ', lat: 45, lon: -2, alt_baro: 37000, gs: 450, track: 12, baro_rate: -64, seen_pos: 2 }, now);
@@ -42,6 +44,38 @@ describe('ADS-B Exchange normalizer', () => {
     const ground = normalizeAc({ hex: 'abc', lat: 1, lon: 2, alt_baro: 'ground' }, now);
     expect(ground).toMatchObject({ onGround: true, altitudeFt: null });
     expect(normalizeAc({ hex: 'abc' })).toBeNull();
+  });
+
+  const respond = (routes: Record<string, () => Response>) =>
+    vi.fn(async (url: string) => {
+      const hit = Object.entries(routes).find(([k]) => url.includes(k));
+      return hit ? hit[1]() : new Response(JSON.stringify({ ac: [] }), { status: 200 });
+    });
+  const fix = { hex: '4ca301', flight: 'RYR20UM', lat: 51.5, lon: -1.2, alt_baro: 35000, gs: 478, track: 151, seen_pos: 0 };
+
+  it('falls through to the next feed when one is rate-limited', async () => {
+    vi.stubGlobal('fetch', respond({
+      'api.adsb.lol': () => new Response('slow down', { status: 429 }),
+      'opendata.adsb.fi/api/v2/hex/4ca301': () => new Response(JSON.stringify({ ac: [fix], now: Date.now() })),
+    }));
+    const p = await fetchLive('4ca301', 'RYR20UM', ['adsblol', 'adsbfi']);
+    expect(p).toMatchObject({ source: 'adsb.fi', altitudeFt: 35000 });
+  });
+
+  it('tries the callsign when the hex is unknown, and returns null when nobody sees it', async () => {
+    vi.stubGlobal('fetch', respond({ 'api.adsb.lol/v2/callsign/RYR20UM': () => new Response(JSON.stringify({ ac: [fix], now: Date.now() })) }));
+    expect(await fetchLive('000000', 'RYR20UM', ['adsblol'])).toMatchObject({ source: 'adsb.lol', hex: '4ca301' });
+    expect(await fetchLive('000000', 'NOBODY', ['adsblol', 'adsbfi'])).toBeNull();
+  });
+
+  it("keeps AeroDataBox's own position as a fallback", () => {
+    const raw = {
+      ...mockRawFlight(MOCK_SEEDS[2]),
+      location: { lat: 52.1, lon: -30.2, pressureAltitude: { feet: 36000 }, groundSpeed: { kt: 455 }, trueTrack: { deg: 268 }, reportedAtUtc: '2026-11-01 12:00Z' },
+    };
+    expect(normalizeFlight(raw, '2026-11-01', 'aerodatabox').location).toMatchObject({
+      source: 'aerodatabox', lat: 52.1, altitudeFt: 36000, groundSpeedKt: 455, track: 268, timestamp: '2026-11-01T12:00:00.000Z',
+    });
   });
 });
 

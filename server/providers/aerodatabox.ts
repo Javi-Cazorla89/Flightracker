@@ -1,6 +1,6 @@
 // AeroDataBox (RapidAPI): flight status by number, and aircraft details by registration.
 // Raw shapes are typed loosely (every field optional) because the API omits whatever it doesn't know.
-import type { AircraftInfo, Airport, FlightEndpoint, FlightStatus, FlightSummary } from '../../shared/types.ts';
+import type { AircraftInfo, Airport, FlightEndpoint, FlightStatus, FlightSummary, LivePosition } from '../../shared/types.ts';
 import { resolveAircraftType } from '../../shared/aircraft.ts';
 import { distanceKm } from '../../shared/geo.ts';
 import { env } from '../env.ts';
@@ -122,6 +122,27 @@ function endpoint(e: RawEndpoint = {}): FlightEndpoint {
   };
 }
 
+function location(raw: RawFlight): LivePosition | undefined {
+  const l = raw.location;
+  if (typeof l?.lat !== 'number' || typeof l?.lon !== 'number') return undefined;
+  const at = l.reportedAtUtc ? new Date(l.reportedAtUtc.replace(' ', 'T')) : new Date();
+  return {
+    hex: raw.aircraft?.modeS?.toLowerCase() ?? '',
+    callsign: raw.callSign?.trim() || undefined,
+    registration: raw.aircraft?.reg,
+    lat: l.lat,
+    lon: l.lon,
+    altitudeFt: l.pressureAltitude?.feet ?? l.altitude?.feet ?? null,
+    groundSpeedKt: l.groundSpeed?.kt ?? null,
+    track: l.trueTrack?.deg ?? null,
+    verticalRateFpm: null,
+    selectedAltitudeFt: null,
+    onGround: false,
+    timestamp: Number.isNaN(at.getTime()) ? new Date().toISOString() : at.toISOString(),
+    source: 'aerodatabox',
+  };
+}
+
 export function normalizeFlight(raw: RawFlight, date: string, source: FlightSummary['source']): FlightSummary {
   const departure = endpoint(raw.departure);
   const arrival = endpoint(raw.arrival);
@@ -145,6 +166,7 @@ export function normalizeFlight(raw: RawFlight, date: string, source: FlightSumm
       raw.greatCircleDistance?.km ?? distanceKm(departure.airport, arrival.airport),
     lastUpdated: (raw.lastUpdatedUtc && new Date(raw.lastUpdatedUtc.replace(' ', 'T')).toISOString()) || new Date().toISOString(),
     source,
+    location: location(raw),
   };
 }
 

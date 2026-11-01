@@ -15,13 +15,14 @@ export function useFlight(number: string, date?: string) {
   });
 }
 
-export function useLive(flight: FlightSummary | undefined) {
+export function useLive(flight: FlightSummary | undefined, date?: string) {
   const hex = flight?.aircraft.hex;
   const callsign = flight?.callsign;
+  const number = flight?.number.replace(/\s+/g, '');
   const done = flight?.status === 'arrived' || flight?.status === 'canceled';
   return useQuery({
     queryKey: ['live', hex, callsign],
-    queryFn: () => api.live(hex, callsign),
+    queryFn: () => api.live(hex, callsign, number, date),
     enabled: !!(hex || callsign),
     refetchInterval: done ? false : 10_000,
     retry: noRetryOn4xx,

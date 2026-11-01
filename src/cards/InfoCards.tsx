@@ -1,8 +1,16 @@
 // Flight details and the weather waiting at the destination.
-import type { FlightSummary, LiveResponse } from '@shared/types';
+import type { FlightSummary, LivePosition, LiveResponse } from '@shared/types';
 import { useWeather } from '../hooks/data';
 import { useUnits } from '../hooks/ui';
 import { compass, fmtClock, fmtDistance, fmtSpeed } from '../lib/format';
+
+const SOURCE: Record<LivePosition['source'], string> = {
+  'adsb.lol': 'adsb.lol',
+  'adsb.fi': 'adsb.fi',
+  adsbx: 'ADS-B Exchange',
+  aerodatabox: 'AeroDataBox',
+  mock: 'demo track',
+};
 
 export function DetailsCard({ flight, live }: { flight: FlightSummary; live?: LiveResponse }) {
   const { units } = useUnits();
@@ -15,7 +23,7 @@ export function DetailsCard({ flight, live }: { flight: FlightSummary; live?: Li
     ['Baggage belt', flight.arrival.baggageBelt],
     ['Squawk', p?.squawk],
     ['Transponder', flight.aircraft.hex?.toUpperCase()],
-    ['Position', live ? (live.coverage === 'live' ? 'Live ADS-B' : live.coverage === 'stale' ? 'Estimated (out of receiver range)' : 'Not yet broadcasting') : undefined],
+    ['Position', live ? (live.coverage === 'live' ? `Live ADS-B · ${SOURCE[p?.source ?? 'mock']}` : live.coverage === 'stale' ? `Estimated from ${SOURCE[p?.source ?? 'mock']} (out of receiver range)` : 'Not yet broadcasting') : undefined],
   ];
   return (
     <section className="lc-card" aria-label="Flight details">
@@ -29,7 +37,7 @@ export function DetailsCard({ flight, live }: { flight: FlightSummary; live?: Li
         ))}
       </dl>
       <p className="ft-footnote">
-        {flight.source === 'mock' ? 'Demo data (MOCK=1). ' : 'Schedule from AeroDataBox, position from ADS-B Exchange. '}Updated {fmtClock(flight.lastUpdated)}.
+        {flight.source === 'mock' ? 'Demo data (MOCK=1). ' : `Schedule from AeroDataBox. ${p?.source === 'adsb.lol' ? 'Positions © adsb.lol contributors, ODbL. ' : p?.source === 'adsb.fi' ? 'Positions from adsb.fi. ' : ''}`}Updated {fmtClock(flight.lastUpdated)}.
       </p>
     </section>
   );

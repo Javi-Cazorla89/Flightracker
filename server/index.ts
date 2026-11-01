@@ -37,7 +37,13 @@ app.get('/api/health', (c) =>
 
 app.get('/api/flight/:number', async (c) => c.json(await getFlight(c.req.param('number'), c.req.query('date') || undefined)));
 
-app.get('/api/live', async (c) => c.json(await getLive(c.req.query('hex') || undefined, c.req.query('callsign') || undefined)));
+app.get('/api/live', async (c) => {
+  // With the flight number, AeroDataBox's position (from the flight lookup the client already polls, so
+  // usually cached) backs up the ADS-B feeds where they have no coverage.
+  const number = c.req.query('flight');
+  const flight = number ? await getFlight(number, c.req.query('date') || undefined).catch(() => null) : null;
+  return c.json(await getLive(c.req.query('hex') || undefined, c.req.query('callsign') || undefined, flight?.location));
+});
 
 app.get('/api/aircraft/:reg', async (c) => c.json(await getAircraft(c.req.param('reg'))));
 
@@ -50,7 +56,7 @@ app.get('/api/weather', async (c) => {
 
 app.get('/api/turbulence/:number', async (c) => {
   const flight = await getFlight(c.req.param('number'), c.req.query('date') || undefined);
-  const live = await getLive(flight.aircraft.hex, flight.callsign);
+  const live = await getLive(flight.aircraft.hex, flight.callsign, flight.location);
   const position = live.coverage === 'none' ? null : live.position;
   // Recompute every 10 minutes per flight; the weather model only updates hourly.
   const bucket = Math.floor(Date.now() / 600_000);

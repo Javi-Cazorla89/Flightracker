@@ -4,7 +4,7 @@ import { cached, diskCached } from './cache.ts';
 import { env } from './env.ts';
 import { findSeed, mockRawFlight, MOCK_SEEDS, seedByHex, T0 } from './fixtures/flights.ts';
 import { mockLive } from './mock.ts';
-import { fetchByCallsign, fetchByHex } from './providers/adsbx.ts';
+import { fetchLive } from './providers/adsb.ts';
 import { fetchAircraft, fetchFlights, normalizeAircraft, normalizeFlight, pickRelevant } from './providers/aerodatabox.ts';
 
 export class NotFound extends Error {}
@@ -56,7 +56,11 @@ function remember(p: LivePosition): TrailPoint[] {
   return trail;
 }
 
-export async function getLive(hex?: string, callsign?: string): Promise<LiveResponse> {
+/**
+ * Live position from the ADS-B feeds. `fallback` is AeroDataBox's last position for the flight, used when
+ * no feed can see the aircraft (community receivers don't cover oceans).
+ */
+export async function getLive(hex?: string, callsign?: string, fallback?: LivePosition): Promise<LiveResponse> {
   if (env.mock) {
     const seed = hex ? seedByHex(hex) : callsign ? findSeed(callsign) : undefined;
     if (!seed) return { position: null, trail: [], coverage: 'none' };
@@ -65,17 +69,17 @@ export async function getLive(hex?: string, callsign?: string): Promise<LiveResp
   }
   const key = hex || callsign;
   if (!key) return { position: null, trail: [], coverage: 'none' };
-  const position = await cached(`live:${key}`, env.liveTtlMs, async () => {
-    const byHex = hex ? await fetchByHex(hex) : null;
-    return byHex ?? (callsign ? await fetchByCallsign(callsign) : null);
-  });
+  const position = await cached(`live:${key}`, env.liveTtlMs, () => fetchLive(hex, callsign));
   if (position) {
     const age = Date.now() - Date.parse(position.timestamp);
     return { position, trail: remember(position), coverage: age < 60_000 ? 'live' : 'stale' };
   }
-  // Out of receiver range (oceans, remote areas): hand back the last fix so the client can dead-reckon.
+  // Out of receiver range (oceans, remote areas): the newer of our last fix and AeroDataBox's position,
+  // so the client can dead-reckon from it.
   const last = lastSeen.get(key);
-  return { position: last ?? null, trail: trails.get(key) ?? [], coverage: last ? 'stale' : 'none' };
+  const best = [last, fallback].filter((p): p is LivePosition => !!p).sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0];
+  if (best === fallback && best) return { position: best, trail: remember(best), coverage: 'stale' };
+  return { position: best ?? null, trail: trails.get(key) ?? [], coverage: best ? 'stale' : 'none' };
 }
 
 export async function getAircraft(reg: string): Promise<AircraftInfo> {

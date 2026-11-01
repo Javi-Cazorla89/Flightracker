@@ -20,7 +20,7 @@ import { MenuButton, MenuCheck, Spinner, Tool, ToolGroup } from '../ui';
 export function FlightScreen({ number, date }: { number: string; date?: string }) {
   const flightQ = useFlight(number, date);
   const flight = flightQ.data;
-  const liveQ = useLive(flight);
+  const liveQ = useLive(flight, date);
   const turbQ = useTurbulence(flight, date);
   const qc = useQueryClient();
   const now = useNow();

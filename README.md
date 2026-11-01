@@ -19,17 +19,25 @@ still uses **real** weather.
 
 ### Real flights
 
-Subscribe on RapidAPI to:
+You need one RapidAPI subscription, **AeroDataBox**, which provides flight status by number, airports and
+aircraft details by registration. Put your key in `.env` as `RAPIDAPI_KEY` and set `MOCK=0`.
 
-- **AeroDataBox**: flight status by number, airports, aircraft details by registration.
-- **ADS-B Exchange**: live positions by ICAO hex or callsign.
+Live positions come from free community ADS-B networks, with no key and no cost:
 
-Put your key in `.env` as `RAPIDAPI_KEY` and set `MOCK=0`. The server keeps the key private and caches
-aggressively to protect free-tier quotas:
+1. **[adsb.lol](https://adsb.lol)**, the main feed. Its data is ODbL, so the app credits it.
+2. **[adsb.fi](https://adsb.fi)**, the backup, used when adsb.lol errors, rate-limits or can't see the
+   aircraft.
+3. **AeroDataBox's own last position for the flight**, which covers stretches the community receivers
+   can't see, such as oceans. The app shows it as "Estimated position" and dead-reckons from it.
+
+The order is set by `LIVE_FEEDS`. If you ever buy ADS-B Exchange on RapidAPI, add `adsbx` to the list:
+it uses the same format.
+
+The server keeps the key private and caches aggressively to protect quotas:
 
 | Data | Cached for |
 |---|---|
-| Live position (shared by every open tab) | 8 s (`LIVE_TTL_SECONDS`) |
+| Live position (shared by every open tab) | 8 s (`LIVE_TTL_SECONDS`), about 7 feed requests a minute per flight |
 | Flight status | 5 min |
 | Aircraft details | 7 days, on disk in `.cache/` |
 | Weather columns | 45 min |

@@ -22,7 +22,7 @@ const q = (params: Record<string, string | undefined>) => {
 export const api = {
   health: () => get<{ mock: boolean; mockFlights: string[] }>('/api/health'),
   flight: (number: string, date?: string) => get<FlightSummary>(`/api/flight/${encodeURIComponent(number)}${q({ date })}`),
-  live: (hex?: string, callsign?: string) => get<LiveResponse>(`/api/live${q({ hex, callsign })}`),
+  live: (hex?: string, callsign?: string, flight?: string, date?: string) => get<LiveResponse>(`/api/live${q({ hex, callsign, flight, date })}`),
   aircraft: (reg: string) => get<AircraftInfo>(`/api/aircraft/${encodeURIComponent(reg)}`),
   weather: (lat: number, lon: number) => get<SurfaceWeather>(`/api/weather${q({ lat: String(lat), lon: String(lon) })}`),
   turbulence: (number: string, date?: string) => get<TurbulenceForecast>(`/api/turbulence/${encodeURIComponent(number)}${q({ date })}`),

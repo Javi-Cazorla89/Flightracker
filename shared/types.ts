@@ -61,6 +61,8 @@ export interface FlightSummary {
   greatCircleKm: number;
   lastUpdated: string;
   source: 'aerodatabox' | 'mock';
+  /** AeroDataBox's own last position, used when no ADS-B feed can see the aircraft (e.g. over oceans). */
+  location?: LivePosition;
 }
 
 export interface LivePosition {
@@ -78,7 +80,7 @@ export interface LivePosition {
   squawk?: string;
   onGround: boolean;
   timestamp: string; // time of the position fix
-  source: 'adsbx' | 'aerodatabox' | 'mock';
+  source: 'adsb.lol' | 'adsb.fi' | 'adsbx' | 'aerodatabox' | 'mock';
 }
 
 export interface TrailPoint {
