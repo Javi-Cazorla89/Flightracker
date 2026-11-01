@@ -20,7 +20,13 @@ export interface AircraftType {
   class: AircraftClass;
   cruiseFL: number;
   /** Real model in public/models, when one has been added (see public/models/README.md). */
-  glb?: { file: string; scale?: number; rotationY?: number };
+  glb?: GlbModel;
+}
+
+export interface GlbModel {
+  file: string;
+  scale?: number;
+  rotationY?: number;
 }
 
 const t = (x: AircraftType) => x;
@@ -121,6 +127,18 @@ export function resolveAircraftType(...hints: (string | undefined | null)[]): Ai
     for (const [re, code] of RULES) if (re.test(s)) return AIRCRAFT[code];
   }
   return null;
+}
+
+/** Stand-in models by class, used when a type has no model of its own (or its file is missing). */
+export const GENERIC_GLB: Record<AircraftClass, GlbModel> = {
+  light: { file: 'regional.glb' },
+  medium: { file: 'narrowbody.glb' },
+  heavy: { file: 'widebody.glb' },
+};
+
+/** Model files to try for a type, most specific first. */
+export function glbCandidates(type: AircraftType): GlbModel[] {
+  return type.glb ? [type.glb, GENERIC_GLB[type.class]] : [GENERIC_GLB[type.class]];
 }
 
 /** Generic fallback so the UI always has something to draw. */

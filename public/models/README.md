@@ -1,7 +1,24 @@
 # Aircraft models
 
-Drop optimised `.glb` files here and the app uses them instead of the procedural model for that type.
-Types not listed, and any missing file, fall back to the procedural model automatically.
+Drop optimised `.glb` files here and the app uses them instead of the procedural model. For each type it
+tries the type's own file, then the generic file for its class, then falls back to the procedural model.
+
+## Generic models
+
+Three files cover every type. Each one is resized to fit the viewer, so one A320 stands in for any
+narrowbody.
+
+| File | Used for |
+|---|---|
+| `narrowbody.glb` | A319/A320/A321 (incl. neo), A220, every 737, 757 |
+| `widebody.glb` | 767, 777, 787, 747, A330, A350, A380 |
+| `regional.glb` | E175/E190/E195, CRJ900, ATR 72, Dash 8 |
+
+Classes come from `class` in `shared/aircraft.ts`; the files are set in `GENERIC_GLB` there.
+
+## Type-specific models
+
+These take priority over the generic file when present.
 
 | File | Used for (ICAO types) |
 |---|---|
@@ -29,4 +46,5 @@ npx @gltf-transform/cli optimize input.glb public/models/a321.glb --compress mes
 ```
 
 Aim for under 5 MB per file. The viewer expects the nose to point along **+X** and **+Y** to be up. If a
-model faces another way, set `rotationY` (radians) for it in `shared/aircraft.ts`.
+model faces another way, set `rotationY` (radians) for it in `shared/aircraft.ts`: on the type's `glb`
+entry, or in `GENERIC_GLB` for a generic model.

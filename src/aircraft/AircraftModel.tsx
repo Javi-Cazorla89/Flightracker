@@ -1,10 +1,10 @@
-// The aircraft for a type: a real GLB from public/models when one has been added, otherwise the
-// procedural model in the airline's colours. Either way it is normalised to SIZE units long, nose +x.
+// The aircraft for a type: a real GLB from public/models when one has been added (the type's own, or
+// the generic one for its class), otherwise the procedural model in the airline's colours. Either way it is normalised to SIZE units long, nose +x.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import type { AircraftType } from '@shared/aircraft';
+import { glbCandidates, type AircraftType, type GlbModel } from '@shared/aircraft';
 import type { Livery } from '@shared/liveries';
 import { animateRig, buildAircraft } from './procedural';
 
@@ -40,17 +40,22 @@ function glbExists(file: string): Promise<boolean> {
   return glbChecks.get(file)!;
 }
 
-export function useHasGlb(type: AircraftType): boolean {
-  const [has, setHas] = useState(false);
+/** The first model file present for the type (its own, then the generic one for its class), or null. */
+export function useGlb(type: AircraftType): GlbModel | null {
+  const [glb, setGlb] = useState<GlbModel | null>(null);
   useEffect(() => {
     let live = true;
-    setHas(false);
-    if (type.glb) glbExists(type.glb.file).then((ok) => live && setHas(ok));
+    setGlb(null);
+    (async () => {
+      for (const c of glbCandidates(type)) {
+        if (await glbExists(c.file)) return live && setGlb(c);
+      }
+    })();
     return () => {
       live = false;
     };
-  }, [type.glb]);
-  return has;
+  }, [type]);
+  return glb;
 }
 
 function Procedural({ type, livery, airlineName, registration, gearDown, animate = true }: Props) {
@@ -67,15 +72,15 @@ function Procedural({ type, livery, airlineName, registration, gearDown, animate
   return <primitive object={rig.group} scale={SIZE / rig.lengthM} />;
 }
 
-function Glb({ type }: { type: AircraftType }) {
-  const { scene } = useGLTF(`/models/${type.glb!.file}`);
+function Glb({ glb }: { glb: GlbModel }) {
+  const { scene } = useGLTF(`/models/${glb.file}`);
   const object = useMemo(() => {
     const root = scene.clone(true);
-    root.rotation.y = type.glb!.rotationY ?? 0;
+    root.rotation.y = glb.rotationY ?? 0;
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3());
-    const scale = (type.glb!.scale ?? 1) * (SIZE / Math.max(size.x, size.z));
+    const scale = (glb.scale ?? 1) * (SIZE / Math.max(size.x, size.z));
     const centre = box.getCenter(new THREE.Vector3());
     const wrap = new THREE.Group();
     root.position.sub(centre);
@@ -89,12 +94,12 @@ function Glb({ type }: { type: AircraftType }) {
       }
     });
     return wrap;
-  }, [scene, type.glb]);
+  }, [scene, glb]);
   return <primitive object={object} />;
 }
 
 export function AircraftModel(props: Props) {
-  const hasGlb = useHasGlb(props.type);
+  const glb = useGlb(props.type);
   const ref = useRef<THREE.Group>(null);
   const att = useRef({ pitch: 0, bank: 0 });
 
@@ -111,9 +116,9 @@ export function AircraftModel(props: Props) {
 
   return (
     <group ref={ref}>
-      {hasGlb ? (
+      {glb ? (
         <Suspense fallback={<Procedural {...props} />}>
-          <Glb type={props.type} />
+          <Glb glb={glb} />
         </Suspense>
       ) : (
         <Procedural {...props} />

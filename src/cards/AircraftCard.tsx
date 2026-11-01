@@ -3,7 +3,7 @@ import { GENERIC_NARROWBODY, resolveAircraftType } from '@shared/aircraft';
 import { liveryFor } from '@shared/liveries';
 import type { FlightSummary, LivePosition } from '@shared/types';
 import { AircraftViewer } from '../aircraft/AircraftViewer';
-import { useHasGlb } from '../aircraft/AircraftModel';
+import { useGlb } from '../aircraft/AircraftModel';
 import { useAircraft } from '../hooks/data';
 import { isDarkTheme, useTheme } from '../hooks/ui';
 
@@ -16,7 +16,7 @@ export function AircraftCard({ flight, position, attitude }: {
   const type = resolveAircraftType(info?.typeCode, flight.aircraft.typeCode, position?.typeCode, flight.aircraft.model) ?? GENERIC_NARROWBODY;
   const livery = liveryFor(flight.airline.icao, flight.airline.iata);
   const dark = isDarkTheme(useTheme());
-  const hasGlb = useHasGlb(type);
+  const hasGlb = !!useGlb(type);
   const gearDown = !position || position.onGround || (position.altitudeFt ?? 0) < 2500;
 
   const facts: [string, string | undefined][] = [
