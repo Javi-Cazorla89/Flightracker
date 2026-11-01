@@ -4,7 +4,19 @@
     {
       "name": "flightracker",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "flightracker-mock",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "MOCK=1 API_PORT=8790 npm run dev"
+      ],
       "port": 5173
     }
   ]

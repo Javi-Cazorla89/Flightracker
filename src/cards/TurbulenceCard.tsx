@@ -62,7 +62,8 @@ function Profile({ t }: { t: TurbulenceForecast }) {
   const y = scaleLinear().domain([0, EDR_MAX]).range([y1, y0]).clamp(true);
   const lineD = line<TurbulenceSegment>().x((s) => x(s.minutesFromNow)).y((s) => y(s.edr)).curve(curveMonotoneX)(segs) ?? '';
   const areaD = area<TurbulenceSegment>().x((s) => x(s.minutesFromNow)).y0(y1).y1((s) => y(s.edr)).curve(curveMonotoneX)(segs) ?? '';
-  const ticks = x.ticks(5).filter((m) => m > 5 && m < maxMin - 8);
+  // Keep tick labels clear of the "Now" and "Landing" labels at either end.
+  const ticks = x.ticks(5).filter((m) => x(m) - x0 > 56 && x1 - x(m) > 80);
   const worst = t.overall.worstSegment != null ? segs[t.overall.worstSegment] : null;
   const h = hover != null ? segs[hover] : null;
   const summary = `Turbulence intensity along the rest of the route. ${worst ? `Strongest: ${SEVERITY_LABEL[worst.severity]} in ${worst.minutesFromNow} minutes at FL${worst.flightLevel}.` : 'Smooth throughout.'}`;

@@ -12,7 +12,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:8787' },
+    proxy: { '/api': `http://localhost:${process.env.API_PORT ?? 8787}` },
   },
   test: { include: ['server/**/*.test.ts', 'src/**/*.test.ts', 'shared/**/*.test.ts'] },
 } as never);

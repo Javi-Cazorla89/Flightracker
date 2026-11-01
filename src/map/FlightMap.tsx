@@ -25,7 +25,11 @@ interface Props {
   turbulence?: TurbulenceForecast;
   follow: boolean;
   show3d: boolean;
+  /** Full-screen map: the scroll wheel zooms. Embedded, it scrolls the page and ⌘/Ctrl+scroll zooms. */
+  expanded: boolean;
   onPosition?: (p: AnimatedPosition | null) => void;
+  /** The person dragged, zoomed or turned the map themselves. */
+  onUserMove?: () => void;
 }
 
 function routeBounds(f: FlightSummary): LngLatBoundsLike {
@@ -35,7 +39,7 @@ function routeBounds(f: FlightSummary): LngLatBoundsLike {
   return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
 }
 
-export const FlightMap = forwardRef<FlightMapHandle, Props>(function FlightMap({ flight, live, turbulence, follow, show3d, onPosition }, ref) {
+export const FlightMap = forwardRef<FlightMapHandle, Props>(function FlightMap({ flight, live, turbulence, follow, show3d, expanded, onPosition, onUserMove }, ref) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
@@ -46,8 +50,8 @@ export const FlightMap = forwardRef<FlightMapHandle, Props>(function FlightMap({
   const pos = useAnimatedPosition(live);
 
   // Latest values for the style.load handler, which re-adds everything after a theme switch.
-  const state = useRef({ flight, live, turbulence, pos, show3d });
-  state.current = { flight, live, turbulence, pos, show3d };
+  const state = useRef({ flight, live, turbulence, pos, show3d, onUserMove });
+  state.current = { flight, live, turbulence, pos, show3d, onUserMove };
 
   const pad = () => ({ top: 96, bottom: 120, left: 80, right: 80 });
 
@@ -63,8 +67,15 @@ export const FlightMap = forwardRef<FlightMapHandle, Props>(function FlightMap({
       fitBoundsOptions: { padding: pad() },
       attributionControl: { compact: true },
       maxPitch: 70,
+      cooperativeGestures: !expanded,
     });
     map.current = m;
+    // Camera moves we make carry no originalEvent; one that does came from the person, so stop following.
+    const userMove = (e: { originalEvent?: Event }) => e.originalEvent && state.current.onUserMove?.();
+    for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) m.on(ev, userMove);
+    // The hero changes height when the map is expanded; MapLibre only watches the window.
+    const resize = new ResizeObserver(() => m.resize());
+    resize.observe(container.current!);
     m.on('style.load', () => {
       m.setProjection({ type: 'globe' });
       const d = isDarkTheme(document.documentElement.getAttribute('data-theme') ?? '');
@@ -80,12 +91,18 @@ export const FlightMap = forwardRef<FlightMapHandle, Props>(function FlightMap({
     });
     return () => {
       ready.current = false;
+      resize.disconnect();
       m.remove();
       map.current = null;
     };
     // The map is created once per flight; theme changes swap the style below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flight.id]);
+
+  useEffect(() => {
+    const g = map.current?.cooperativeGestures;
+    if (g) expanded ? g.disable() : g.enable();
+  }, [expanded]);
 
   // Swap the basemap when the theme flips (not on mount: the map was just created with the right one).
   const styleDark = useRef(dark);
@@ -116,7 +133,6 @@ export const FlightMap = forwardRef<FlightMapHandle, Props>(function FlightMap({
         'line-color': ['match', ['get', 'severity'], 'light', sev('light'), 'moderate', sev('moderate'), 'severe', sev('severe'), sev('none')],
       },
     });
-    m.addLayer({ id: 'flown-glow', type: 'line', source: 'flown', layout: { 'line-cap': 'round' }, paint: { 'line-color': accent, 'line-width': 9, 'line-opacity': 0.25, 'line-blur': 4 } });
     m.addLayer({ id: 'flown', type: 'line', source: 'flown', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': accent, 'line-width': 3 } });
     m.addLayer({ id: 'airport-dot', type: 'circle', source: 'airports', paint: { 'circle-radius': 5, 'circle-color': '#ffffff', 'circle-stroke-color': accent, 'circle-stroke-width': 2.5 } });
     m.addLayer({
@@ -184,11 +200,13 @@ export const FlightMap = forwardRef<FlightMapHandle, Props>(function FlightMap({
     });
   }, [follow, pos, show3d, reduced]);
 
+  // Leaving 3D flattens the camera. Not on follow changes: a drag turns follow off and must not be interrupted.
+  const was3d = useRef(show3d);
   useEffect(() => {
     const m = map.current;
-    if (!m) return;
-    if (!follow && !show3d) m.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 800 });
-  }, [follow, show3d, reduced]);
+    if (m && was3d.current && !show3d) m.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 800 });
+    was3d.current = show3d;
+  }, [show3d, reduced]);
 
   return <div ref={container} className="ft-map" data-lc-tone={dark ? 'dark' : 'light'} role="region" aria-label="Map of the flight route" />;
 });

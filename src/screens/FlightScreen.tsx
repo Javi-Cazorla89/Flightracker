@@ -29,6 +29,7 @@ export function FlightScreen({ number, date }: { number: string; date?: string }
   const mapRef = useRef<FlightMapHandle>(null);
   const [follow, setFollow] = useState(false);
   const [show3d, setShow3d] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [pos, setPos] = useState<AnimatedPosition | null>(null);
   const [glass, setGlass] = useState(0);
 
@@ -39,6 +40,13 @@ export function FlightScreen({ number, date }: { number: string; date?: string }
   useEffect(() => {
     Lucent().refreshTones();
   });
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setExpanded(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expanded]);
 
   const position = liveQ.data?.coverage === 'none' ? null : (liveQ.data?.position ?? null);
   const airborne = !!position && !position.onGround;
@@ -79,9 +87,19 @@ export function FlightScreen({ number, date }: { number: string; date?: string }
   const route = `${flight.departure.airport.city ?? flight.departure.airport.iata} → ${flight.arrival.airport.city ?? flight.arrival.airport.iata}`;
 
   return (
-    <div className="ft-flight">
+    <div className={`ft-flight${expanded ? ' ft-flight--map' : ''}`}>
       <header className="ft-hero" data-theme={dark ? 'dark' : 'light'}>
-        <FlightMap ref={mapRef} flight={flight} live={liveQ.data} turbulence={turbQ.data} follow={follow} show3d={show3d} onPosition={setPos} />
+        <FlightMap
+          ref={mapRef}
+          flight={flight}
+          live={liveQ.data}
+          turbulence={turbQ.data}
+          follow={follow}
+          show3d={show3d}
+          expanded={expanded}
+          onPosition={setPos}
+          onUserMove={() => setFollow(false)}
+        />
         <div className="lc-scroll-edge" style={{ '--lc-edge-h': '84px' } as React.CSSProperties} />
         <div className="lc-toolbar ft-hero__toolbar" role="toolbar" aria-label={`${flight.number} ${route}`}>
           <ToolGroup label="Navigation">
@@ -105,12 +123,21 @@ export function FlightScreen({ number, date }: { number: string; date?: string }
               }}
             />
             <Tool
-              icon="fit"
+              icon="route"
               label="Show the whole route"
               onClick={() => {
                 setFollow(false);
                 setShow3d(false);
                 mapRef.current?.fitRoute();
+              }}
+            />
+            <Tool
+              icon={expanded ? 'collapse' : 'expand'}
+              label={expanded ? 'Back to the flight details' : 'Expand the map'}
+              pressed={expanded}
+              onClick={() => {
+                setExpanded((x) => !x);
+                window.scrollTo({ top: 0 });
               }}
             />
           </ToolGroup>
@@ -152,7 +179,7 @@ export function FlightScreen({ number, date }: { number: string; date?: string }
         </div>
       </header>
 
-      <main className="ft-main">
+      <main className="ft-main" hidden={expanded}>
         <div className="ft-grid">
           <div className="ft-area-progress">
             <ProgressCard flight={flight} position={position} now={now} />

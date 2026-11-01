@@ -3,7 +3,7 @@ import { distanceKm, progressAlong } from '@shared/geo';
 import type { FlightEndpoint, FlightSummary, LivePosition } from '@shared/types';
 import { useUnits } from '../hooks/ui';
 import { bestTime, departedAt, departureDelay, fmtClock, fmtDay, fmtDistance, fmtDuration } from '../lib/format';
-import { Delta, Icon } from '../ui';
+import { Icon } from '../ui';
 
 const STATUS_LABEL: Record<FlightSummary['status'], string> = {
   scheduled: 'Scheduled', 'check-in': 'Check-in open', boarding: 'Boarding', departed: 'Departed', 'en-route': 'En route',
@@ -68,20 +68,17 @@ export function ProgressCard({ flight, position, now }: { flight: FlightSummary;
 
   const delay = departureDelay(dep);
   const left = departedAt(dep);
-  const depCtx = `${left ? 'departed' : 'departing'} ${fmtClock(left ?? dep.times.revised, dep.airport.timeZone)} local`;
+  const at = fmtClock(left ?? dep.times.revised, dep.airport.timeZone);
+  const late = delay != null && delay >= 5;
+  const howLate = delay == null ? '' : Math.abs(delay) < 5 ? 'on time' : `${fmtDuration(Math.abs(delay) * 60_000)} ${delay > 0 ? 'late' : 'early'}`;
+  const delayText = delay == null ? null : left ? `Left ${howLate}, at ${at}` : Math.abs(delay) < 5 ? 'On schedule' : `Expected to leave ${howLate}, at ${at}`;
   return (
     <section className="lc-card ft-progress" aria-label="Flight progress">
       <div className="ft-progress__top">
         <div>
           <div className="lc-stat__label">{label}</div>
           <div className="lc-stat__value lc-stat__value--hero">{value}</div>
-          {delay == null || Math.abs(delay) < 5 ? (
-            <Delta dir="flat">On time</Delta>
-          ) : delay > 0 ? (
-            <Delta dir="down" ctx={depCtx}>{fmtDuration(delay * 60_000)} late</Delta>
-          ) : (
-            <Delta dir="up" ctx={depCtx}>{fmtDuration(-delay * 60_000)} early</Delta>
-          )}
+          {delayText && <p className={`ft-delay${late ? ' ft-delay--late' : ''}`}>{delayText}</p>}
         </div>
         <span className={`ft-status ft-status--${flight.status}`}>{STATUS_LABEL[flight.status]}</span>
       </div>

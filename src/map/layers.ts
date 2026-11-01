@@ -2,6 +2,7 @@
 // runtime so they follow the theme.
 import { greatCircle, type LatLon } from '@shared/geo';
 import type { FlightSummary, Severity, TrailPoint, TurbulenceForecast } from '@shared/types';
+import { fmtDuration } from '../lib/format';
 
 export const SEVERITY_TOKEN: Record<Severity, string> = {
   none: '--teal',
@@ -60,7 +61,7 @@ export function turbulenceRoute(f: FlightSummary, t: TurbulenceForecast | undefi
 export function turbulenceLabels(t: TurbulenceForecast | undefined) {
   if (!t || t.overall.worstSegment == null) return fc<Pt>([]);
   const s = t.segments[t.overall.worstSegment];
-  const label = `${SEVERITY_LABEL[s.severity]} · ${s.minutesFromNow <= 2 ? 'now' : `in ${s.minutesFromNow} min`}`;
+  const label = `${SEVERITY_LABEL[s.severity]} · ${s.minutesFromNow <= 2 ? 'now' : `in ${fmtDuration(s.minutesFromNow * 60_000)}`}`;
   return fc<Pt>([{ type: 'Feature', properties: { label }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } }]);
 }
 
