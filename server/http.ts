@@ -22,7 +22,10 @@ function count(host: string) {
 export async function getJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12_000): Promise<T> {
   const host = new URL(url).host;
   count(host);
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) }).catch((err: Error) => {
+    // No answer at all (offline, DNS, timeout) is the provider's failure too, not ours.
+    throw new UpstreamError(502, `${host}: ${err.message}`);
+  });
   if (res.status === 204) return null as T;
   if (!res.ok) {
     const body = await res.text().catch(() => '');
