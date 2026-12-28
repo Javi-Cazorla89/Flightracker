@@ -19,6 +19,8 @@ Follow one flight in detail: where it is on a globe, the aircraft in 3D, how lat
 
 **Built with** TypeScript, React, Three.js, MapLibre and Hono, with Vitest for the tests.
 
+I built this with help from [Claude Code](https://claude.com/claude-code).
+
 ## Run it
 
 You need Node 22.9 or newer.
