@@ -6,7 +6,7 @@ used commercially with them bundled, and the modified files stay under the same 
 
 - a319.glb: "Airbus A319" by OUTPISTON (https://skfb.ly/pALHX), CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
 - a320.glb: "Airbus A320" by OUTPISTON (https://skfb.ly/pALHY), CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
-- a321.glb: "Airbus A321" by OUTPISTON (Sketchfab link to add), CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+- a321.glb: "Airbus A321" by OUTPISTON (https://sketchfab.com/3d-models/561c4002ed6c44b697195cdffb60e25c), CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
 - b738.glb: "Boeing 737-800" by OUTPISTON (https://skfb.ly/pALWs), CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
 - b744.glb: "Boeing 747-400" by OUTPISTON (https://skfb.ly/pAMnP), CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
 - a388.glb: "Airbus A380-800" by OUTPISTON (https://skfb.ly/pAU8L), CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)

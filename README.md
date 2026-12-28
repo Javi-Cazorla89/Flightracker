@@ -1,10 +1,27 @@
 # Flightracker
 
-Track one flight in detail: live position on a globe, the actual aircraft type in 3D in the airline's
-colours, schedule and progress, and a **turbulence forecast for the rest of the route** with the chance
-and strength of bumps, when, and why. Styled with the **Lucent** design system (Liquid Glass for the web).
+[![CI](https://github.com/Javi-Cazorla89/Flightracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Javi-Cazorla89/Flightracker/actions/workflows/ci.yml)
+
+Follow one flight in detail: where it is on a globe, the aircraft in 3D, how late it is running, and a
+**forecast of the turbulence on the rest of the route**, with how likely it is, how strong, when, and why.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/flight-tracker-dark.jpg">
+  <img src="docs/flight-tracker-light.jpg" alt="A demo flight from Denver to San Francisco: the route on a map with a stretch of light turbulence in yellow, the time to arrival, and the Boeing 787-9 in 3D.">
+</picture>
+
+*A demo flight. The yellow stretch of the route is light turbulence. Map © OpenStreetMap contributors © CARTO.*
+
+- **Turbulence from public weather data.** Wind shear, Ellrod index, Richardson number, convection and mountain
+  waves along the route, turned into probabilities and raised by pilot reports. [How it works](#turbulence-forecast)
+- **Free live positions with fallbacks.** Two community ADS-B networks, then the last known position over oceans.
+- **Works without an account.** Demo mode has five simulated flights over real weather.
+
+**Built with** TypeScript, React, Three.js, MapLibre and Hono, with Vitest for the tests.
 
 ## Run it
+
+You need Node 22.9 or newer.
 
 ```bash
 npm install
@@ -90,6 +107,13 @@ That script fails if the stylesheet uses a variable no token defines.
 | Script | What it does |
 |---|---|
 | `npm run dev` | API (tsx watch) and Vite together |
-| `npm test` | Turbulence maths, provider normalizers, mock track |
+| `npm test` | Turbulence maths, geometry, provider normalizers and fallbacks, caching, the API in demo mode |
 | `npm run build` then `npm start` | Production: the API also serves `dist/` |
 | `npm run serve` | Both of the above in one go |
+
+## Credits and licences
+
+- The aircraft models are by other people and keep their own Creative Commons licences, most of them
+  **non-commercial**. See [public/models/CREDITS.md](public/models/CREDITS.md).
+- Live positions © [adsb.lol](https://adsb.lol) contributors (ODbL). Weather from [Open-Meteo](https://open-meteo.com)
+  and [aviationweather.gov](https://aviationweather.gov). Map © OpenStreetMap contributors © CARTO.
